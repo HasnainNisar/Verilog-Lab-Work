@@ -1,0 +1,45 @@
+module seg7_decoder(
+    input  [3:0] digit,
+    output [6:0] seg
+);
+    assign seg = (digit == 0) ? 7'b0111111 :
+                 (digit == 1) ? 7'b0000110 :
+                 (digit == 2) ? 7'b1011011 :
+                 (digit == 3) ? 7'b1001111 :
+                 (digit == 4) ? 7'b1100110 :
+                 (digit == 5) ? 7'b1101101 :
+                 (digit == 6) ? 7'b1111101 :
+                 (digit == 7) ? 7'b0000111 :
+                 (digit == 8) ? 7'b1111111 :
+                 (digit == 9) ? 7'b1101111 : 7'b0000000;
+endmodule
+
+
+module digital_clock(
+    input        clk, rst,
+    output [6:0] seg_hr_t, seg_hr_o,
+    output [6:0] seg_min_t, seg_min_o,
+    output [6:0] seg_sec_t, seg_sec_o
+);
+    reg [3:0] hr_t=0, hr_o=0, min_t=0, min_o=0, sec_t=0, sec_o=0;
+
+    always @(posedge clk or posedge rst) begin
+        if (rst) {hr_t,hr_o,min_t,min_o,sec_t,sec_o} <= 0;
+        else begin
+            sec_o <= (sec_o == 9) ? 0 : sec_o + 1;
+            sec_t <= (sec_o == 9) ? ((sec_t == 5) ? 0 : sec_t + 1) : sec_t;
+            min_o <= (sec_o == 9 && sec_t == 5) ? ((min_o == 9) ? 0 : min_o + 1) : min_o;
+            min_t <= (sec_o == 9 && sec_t == 5 && min_o == 9) ? ((min_t == 5) ? 0 : min_t + 1) : min_t;
+            hr_o  <= (sec_o == 9 && sec_t == 5 && min_o == 9 && min_t == 5) ? ((hr_t == 2 && hr_o == 3) ? 0 : (hr_o == 9) ? 0 : hr_o + 1) : hr_o;
+            hr_t  <= (sec_o == 9 && sec_t == 5 && min_o == 9 && min_t == 5) ? ((hr_t == 2 && hr_o == 3) ? 0 : (hr_o == 9) ? hr_t + 1 : hr_t) : hr_t;
+        end
+    end
+
+    seg7_decoder d0(.digit(hr_t),  .seg(seg_hr_t));
+    seg7_decoder d1(.digit(hr_o),  .seg(seg_hr_o));
+    seg7_decoder d2(.digit(min_t), .seg(seg_min_t));
+    seg7_decoder d3(.digit(min_o), .seg(seg_min_o));
+    seg7_decoder d4(.digit(sec_t), .seg(seg_sec_t));
+    seg7_decoder d5(.digit(sec_o), .seg(seg_sec_o));
+
+endmodule
